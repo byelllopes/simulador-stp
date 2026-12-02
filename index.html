@@ -3,925 +3,456 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador de Parâmetros — Grupo 4 (Sistemas Térmicos de Potência)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
+  <title>Simulador STP • Especificações, Desempenho e Emissões</title>
   <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --light: #64748b;
+      --blue: #0284c7;
+      --blue-bg: #f0f9ff;
+      --orange: #ea580c;
+      --orange-bg: #fff7ed;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 56px;
     }
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--orange);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
-    .meter-fill {
-      transition: width 0.35s ease, background-color 0.35s ease;
+    .kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--orange);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1 { font-size: 1.75rem; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 0.96rem; max-width: 820px; }
+
+    .presets {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center;
+    }
+    .presets span { font-size: 0.82rem; font-weight: 700; color: var(--light); text-transform: uppercase; }
+    .preset-btn {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; font-size: 0.84rem; font-weight: 600; color: var(--text);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .preset-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 6px rgba(15, 23, 42, 0.03);
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stage-tag {
+      font-family: ui-monospace, monospace; font-size: 0.78rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .tag-1 { background: var(--blue-bg); color: var(--blue); }
+    .tag-2 { background: var(--orange-bg); color: var(--orange); }
+    .tag-3 { background: var(--green-bg); color: var(--green); }
+    .stage-title { font-size: 1.15rem; font-weight: 700; }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .option-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.16s ease;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .option-card:hover { border-color: #94a3b8; transform: translateY(-1px); }
+    .option-card.active-1 { border-color: var(--blue); background: var(--blue-bg); }
+    .option-card.active-2 { border-color: var(--orange); background: var(--orange-bg); }
+    .option-card.active-3 { border-color: var(--green); background: var(--green-bg); }
+
+    .opt-name { font-weight: 700; font-size: 0.98rem; margin-bottom: 5px; color: var(--text); }
+    .opt-focus { font-size: 0.84rem; color: var(--muted); margin-bottom: 10px; }
+    .opt-pill {
+      font-family: ui-monospace, monospace; font-size: 0.74rem; font-weight: 700;
+      color: var(--light); background: rgba(15, 23, 42, 0.05);
+      padding: 3px 8px; border-radius: 6px; align-self: flex-start;
+    }
+
+    .detail-box {
+      margin-top: 14px; padding: 12px 16px; border-radius: 10px;
+      background: var(--bg); border-left: 4px solid var(--blue);
+      font-size: 0.88rem; color: var(--muted);
+    }
+    .detail-box strong { color: var(--text); }
+
+    /* Synthesis Dashboard */
+    .dashboard {
+      background: var(--surface);
+      border: 2px solid var(--text);
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-top: 24px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .dash-top {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 0.86rem;
+      font-family: ui-monospace, monospace; letter-spacing: 0.03em;
+    }
+    .badge-ok { background: var(--green-bg); color: var(--green); border: 1px solid #86efac; }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid #fcd34d; }
+    .badge-bad { background: var(--red-bg); color: var(--red); border: 1px solid #fca5a5; }
+
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+      margin-bottom: 20px;
+    }
+    .metric-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .metric-label { font-size: 0.8rem; font-weight: 700; color: var(--light); text-transform: uppercase; }
+    .metric-val { font-size: 1.45rem; font-weight: 800; color: var(--text); margin: 4px 0 8px; }
+    .bar-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    .feedback-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;
+    }
+    .fb-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #fff;
+    }
+    .fb-card h3 { font-size: 0.94rem; margin-bottom: 6px; color: var(--text); }
+    .fb-card p, .fb-card li { font-size: 0.88rem; color: var(--muted); }
+    .fb-card ul { padding-left: 18px; }
+    .fb-card li { margin-bottom: 4px; }
+
+    footer {
+      text-align: center; margin-top: 28px; font-size: 0.82rem; color: var(--light);
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Cabeçalho -->
-  <header class="bg-slate-900 text-white border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-xs font-semibold mono mb-2">
-          <span>SISTEMAS TÉRMICOS DE POTÊNCIA</span>
-          <span>•</span>
-          <span>GRUPO 4 (07/12)</span>
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-          Laboratório de Parâmetros: Especificações, Desempenho e Emissões
-        </h1>
-        <p class="text-slate-300 text-sm sm:text-base mt-1">
-          Selecione 4 opções em cada etapa para analisar o funcionamento, os indicadores termodinâmicos e a viabilidade final.
-        </p>
+<body>
+  <div class="container">
+    <header>
+      <div class="kicker">Sistemas Térmicos de Potência • Grupo 4 • UESC</div>
+      <h1>Bancada Interativa: Especificações, Desempenho e Emissões</h1>
+      <p class="subtitle">
+        Monte uma configuração de planta ou motor térmico escolhendo 1 parâmetro em cada etapa. O simulador avalia o impacto conjunto em <strong>eficiência térmica (η_th)</strong>, <strong>razão de trabalho reverso (BWR)</strong>, <strong>rejeição térmica (Q_L)</strong> e <strong>viabilidade ambiental</strong>.
+      </p>
+      <div class="presets">
+        <span>Cenários Rápidos:</span>
+        <button class="preset-btn" onclick="applyPreset(0, 0, 0)">Usina Rankine Clássica</button>
+        <button class="preset-btn" onclick="applyPreset(2, 2, 1)">Brayton Regenerativo</button>
+        <button class="preset-btn" onclick="applyPreset(3, 2, 3)">Ciclo Combinado Ótimo</button>
+        <button class="preset-btn" onclick="applyPreset(2, 3, 0)">Cenário Inviável (Alta Perda)</button>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          id="btnReset"
-          type="button"
-          class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium border border-slate-700 transition cursor-pointer"
-        >
-          Limpar escolhas
-        </button>
+    </header>
+
+    <!-- ETAPA 1 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">1. Arquitetura do Ciclo Térmico</div>
+        <span class="stage-tag tag-1">ETAPA 01 • ESPECIFICAÇÃO</span>
       </div>
-    </div>
-  </header>
+      <div class="grid-4" id="stage1-options"></div>
+      <div class="detail-box" id="stage1-detail"></div>
+    </section>
 
-  <!-- Barra de Presets para Demonstração ao Vivo -->
-  <section class="bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <span class="text-xs font-bold uppercase tracking-wider text-slate-500 mono">
-        Presets rápidos para o seminário:
-      </span>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          data-preset="eficiencia"
-          class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
-        >
-          Máxima Eficiência / Economia
-        </button>
-        <button
-          type="button"
-          data-preset="esportiva"
-          class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition cursor-pointer"
-        >
-          Configuração Esportiva / Alta PME
-        </button>
-        <button
-          type="button"
-          data-preset="critica"
-          class="preset-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 transition cursor-pointer"
-        >
-          Configuração Crítica / Inviável
-        </button>
+    <!-- ETAPA 2 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">2. Limites Operacionais (Pressão / r_p e Temperatura Máxima)</div>
+        <span class="stage-tag tag-2">ETAPA 02 • PROJETO</span>
       </div>
-    </div>
-  </section>
+      <div class="grid-4" id="stage2-options"></div>
+      <div class="detail-box" id="stage2-detail" style="border-left-color: var(--orange);"></div>
+    </section>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 flex-1 space-y-8">
-    <!-- Navegação das 3 Etapas -->
-    <nav aria-label="Etapas de parâmetros" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <button
-        type="button"
-        data-step-tab="0"
-        class="step-tab text-left p-4 rounded-xl border transition cursor-pointer bg-white border-slate-200 hover:border-slate-300"
-      >
-        <div class="flex items-center justify-between text-xs mono font-semibold text-slate-500 mb-1">
-          <span>ETAPA 01</span>
-          <span id="badge-step-0" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">Pendente</span>
-        </div>
-        <div class="font-bold text-slate-900">Razão de Compressão &amp; Ciclo</div>
-        <div id="summary-step-0" class="text-xs text-slate-500 mt-1 truncate">Escolha uma das 4 opções</div>
-      </button>
+    <!-- ETAPA 3 -->
+    <section class="stage">
+      <div class="stage-header">
+        <div class="stage-title">3. Qualidade dos Componentes (η_T, η_C) e Controle de Emissões</div>
+        <span class="stage-tag tag-3">ETAPA 03 • 2ª LEI & AMBIENTE</span>
+      </div>
+      <div class="grid-4" id="stage3-options"></div>
+      <div class="detail-box" id="stage3-detail" style="border-left-color: var(--green);"></div>
+    </section>
 
-      <button
-        type="button"
-        data-step-tab="1"
-        class="step-tab text-left p-4 rounded-xl border transition cursor-pointer bg-white border-slate-200 hover:border-slate-300"
-      >
-        <div class="flex items-center justify-between text-xs mono font-semibold text-slate-500 mb-1">
-          <span>ETAPA 02</span>
-          <span id="badge-step-1" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">Pendente</span>
-        </div>
-        <div class="font-bold text-slate-900">Admissão, Mistura &amp; Regime</div>
-        <div id="summary-step-1" class="text-xs text-slate-500 mt-1 truncate">Escolha uma das 4 opções</div>
-      </button>
-
-      <button
-        type="button"
-        data-step-tab="2"
-        class="step-tab text-left p-4 rounded-xl border transition cursor-pointer bg-white border-slate-200 hover:border-slate-300"
-      >
-        <div class="flex items-center justify-between text-xs mono font-semibold text-slate-500 mb-1">
-          <span>ETAPA 03</span>
-          <span id="badge-step-2" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">Pendente</span>
-        </div>
-        <div class="font-bold text-slate-900">Controle de Emissões &amp; Pós-Tratamento</div>
-        <div id="summary-step-2" class="text-xs text-slate-500 mt-1 truncate">Escolha uma das 4 opções</div>
-      </button>
-    </nav>
-
-    <!-- Grid: 4 Opções à Esquerda + Detalhamento Técnico à Direita -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Coluna Esquerda: 4 Opções da Etapa Atual -->
-      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <span id="currentStepLabel" class="text-xs font-bold uppercase tracking-wider text-orange-600 mono">
-            Etapa 1 de 3
-          </span>
-          <span class="text-xs text-slate-400">4 opções disponíveis</span>
-        </div>
-        <h2 id="currentStepTitle" class="text-xl font-bold text-slate-900">
-          Razão de Compressão &amp; Arquitetura do Ciclo
-        </h2>
-        <p id="currentStepSubtitle" class="text-sm text-slate-600 mt-1 mb-4">
-          Define o limite termodinâmico da expansão, a tendência à autoignição e o perfil de trabalho do ciclo.
-        </p>
-
-        <div id="optionsList" class="space-y-3"></div>
-
-        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-          <button
-            id="btnPrevStep"
-            type="button"
-            class="px-3.5 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-          >
-            ← Anterior
-          </button>
-          <button
-            id="btnNextStep"
-            type="button"
-            class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-sm font-semibold text-white disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-          >
-            Próxima etapa →
-          </button>
-        </div>
-      </section>
-
-      <!-- Coluna Direita: Detalhamento da Opção Selecionada -->
-      <section id="detailPanel" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-          <div>
-            <span id="detailCategory" class="text-xs font-semibold uppercase tracking-wider text-slate-400 mono">
-              Detalhamento Técnico
-            </span>
-            <h3 id="detailTitle" class="text-2xl font-bold text-slate-900 mt-0.5">
-              Selecione uma opção ao lado
-            </h3>
-          </div>
-          <span id="detailTag" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 mono">
-            Aguardando seleção
-          </span>
-        </div>
-
-        <div id="detailContent" class="mt-5 space-y-5">
-          <p class="text-slate-500 text-sm leading-relaxed">
-            Clique em qualquer uma das 4 opções da etapa ativa para ver o <strong>foco do parâmetro</strong>, <strong>como ele funciona na prática</strong> e seu <strong>impacto detalhado</strong> em rendimento, PME, consumo específico (CEC) e emissões (CO, HC, NOₓ e MP).
-          </p>
-        </div>
-      </section>
-    </div>
-
-    <!-- Painel de Síntese Final: Junta as 3 Escolhas e Avalia Viabilidade e Rendimento -->
-    <section id="synthesisSection" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-200">
+    <!-- PAINEL DE SÍNTESE -->
+    <section class="dashboard">
+      <div class="dash-top">
         <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-orange-600 mono">
-            Síntese Integrada do Sistema
-          </span>
-          <h2 class="text-2xl font-bold text-slate-900 mt-0.5">
-            Análise de Viabilidade, Rendimento e Trade-offs da Configuração
-          </h2>
-          <p id="synthesisSubtitle" class="text-sm text-slate-600 mt-1">
-            Combine as escolhas das 3 etapas para avaliar a coerência termodinâmica do conjunto.
-          </p>
+          <div class="kicker" style="margin-bottom:2px;">Diagnóstico Termodinâmico e Ambiental</div>
+          <h2 style="font-size:1.3rem;">Síntese da Configuração Montada</h2>
         </div>
-        <div id="viabilityPill" class="self-start lg:self-center px-4 py-2 rounded-xl text-sm font-bold border bg-slate-100 text-slate-700 border-slate-200 mono">
-          STATUS: INCOMPLETO
+        <div id="viability-badge" class="badge badge-ok">● CONFIGURAÇÃO VIÁVEL</div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Eficiência Térmica (η_th)</div>
+          <div class="metric-val" id="val-eta">--%</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-eta" style="background: var(--blue);"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Razão de Trab. Reverso (BWR)</div>
+          <div class="metric-val" id="val-bwr">--%</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-bwr" style="background: var(--orange);"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Redução de CO₂ / Rejeição Q_L</div>
+          <div class="metric-val" id="val-co2">--</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-co2" style="background: var(--green);"></div></div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Conformidade (NOx / SOx / MP)</div>
+          <div class="metric-val" id="val-env">--</div>
+          <div class="bar-track"><div class="bar-fill" id="bar-env" style="background: var(--green);"></div></div>
         </div>
       </div>
 
-      <!-- Resumo das 3 escolhas ativas -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-5">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold text-slate-400 mono uppercase">1. Compressão &amp; Ciclo</div>
-          <div id="synChoice0" class="text-sm font-semibold text-slate-800 mt-1">— Não selecionado —</div>
+      <div class="feedback-grid">
+        <div class="fb-card">
+          <h3>Análise de Viabilidade e Trade-offs</h3>
+          <p id="fb-summary"></p>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold text-slate-400 mono uppercase">2. Admissão, Mistura &amp; Regime</div>
-          <div id="synChoice1" class="text-sm font-semibold text-slate-800 mt-1">— Não selecionado —</div>
-        </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold text-slate-400 mono uppercase">3. Controle de Emissões</div>
-          <div id="synChoice2" class="text-sm font-semibold text-slate-800 mt-1">— Não selecionado —</div>
-        </div>
-      </div>
-
-      <!-- Indicadores Estimados (Barras Representativas) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
-            <span>Eficiência Térmica (ηₜ)</span>
-            <span id="valEta" class="mono font-bold text-slate-900">--%</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-            <div id="barEta" class="meter-fill h-full rounded-full bg-emerald-600" style="width: 0%"></div>
-          </div>
-          <p id="noteEta" class="text-[11px] text-slate-500 mt-2">Aguardando parâmetros</p>
-        </div>
-
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
-            <span>Potencial de PME</span>
-            <span id="valPme" class="mono font-bold text-slate-900">-- kPa</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-            <div id="barPme" class="meter-fill h-full rounded-full bg-sky-600" style="width: 0%"></div>
-          </div>
-          <p id="notePme" class="text-[11px] text-slate-500 mt-2">Aguardando parâmetros</p>
-        </div>
-
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
-            <span>Consumo Específico (CEC)</span>
-            <span id="valCec" class="mono font-bold text-slate-900">-- g/kWh</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-            <div id="barCec" class="meter-fill h-full rounded-full bg-amber-500" style="width: 0%"></div>
-          </div>
-          <p id="noteCec" class="text-[11px] text-slate-500 mt-2">Aguardando parâmetros</p>
-        </div>
-
-        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
-          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
-            <span>Risco de Emissões / Conflito</span>
-            <span id="valRisk" class="mono font-bold text-slate-900">--</span>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-            <div id="barRisk" class="meter-fill h-full rounded-full bg-rose-500" style="width: 0%"></div>
-          </div>
-          <p id="noteRisk" class="text-[11px] text-slate-500 mt-2">Aguardando parâmetros</p>
-        </div>
-      </div>
-
-      <!-- Feedback Detalhado: O que acontece, Conflitos e Sugestões de Melhor Rendimento -->
-      <div id="synthesisFeedback" class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div class="p-5 rounded-xl border border-slate-200 bg-slate-50">
-          <h3 class="font-bold text-slate-900 text-base mb-2">O que acontece na prática</h3>
-          <p id="fbHappens" class="text-sm text-slate-600 leading-relaxed">
-            Selecione as opções nas 3 etapas para gerar a análise completa do comportamento físico e termodinâmico.
-          </p>
-        </div>
-
-        <div class="p-5 rounded-xl border border-slate-200 bg-slate-50">
-          <h3 class="font-bold text-slate-900 text-base mb-2">Viabilidade, Conflitos e Ajuste para Máximo Rendimento</h3>
-          <p id="fbAdvice" class="text-sm text-slate-600 leading-relaxed">
-            Aqui aparecerão alertas de detonação, excesso de NOₓ/MP ou restrições de projeto, além de recomendações práticas de ajuste.
-          </p>
+        <div class="fb-card">
+          <h3>Recomendações para Melhor Rendimento</h3>
+          <ul id="fb-tips"></ul>
         </div>
       </div>
     </section>
-  </main>
 
-  <!-- Rodapé -->
-  <footer class="bg-slate-900 text-slate-400 text-xs py-4 border-t border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>Seminário de Sistemas Térmicos de Potência • Grupo 4 (Especificações, Desempenho e Emissões)</span>
-      <span class="mono">Fundamentação: Termodinâmica &amp; MCI</span>
-    </div>
-  </footer>
+    <footer>
+      Grupo 4 — Parâmetros de Especificações, Desempenho e Emissões • Disciplina: Sistemas Térmicos de Potência (UESC)
+    </footer>
+  </div>
 
   <script>
-    // Base de dados didática das 3 etapas (4 opções cada)
-    const STEPS_DATA = [
+    const stage1 = [
       {
-        id: 0,
-        label: 'Etapa 1 de 3',
-        title: 'Razão de Compressão & Arquitetura do Ciclo',
-        subtitle: 'Define o limite termodinâmico da expansão, a tendência à autoignição e o perfil de trabalho do ciclo.',
-        options: [
-          {
-            id: 'otto_baixa',
-            name: 'Otto Baixa Compressão (rᵥ = 8,5:1)',
-            short: 'Otto rᵥ = 8,5:1',
-            tag: 'Ciclo Otto • Conservador',
-            tagClass: 'bg-sky-50 text-sky-700 border border-sky-200',
-            focus: 'Garantir margem ampla contra detonação (knock) em combustíveis de menor octanagem e reduzir picos de pressão/temperatura.',
-            howItWorks: 'O pistão comprime a mistura ar-combustível até um volume de câmara relativamente maior no PMS. A ignição ocorre por centelha sem pré-ignição espontânea, mas a expansão aproveita menos a energia térmica.',
-            details: {
-              rendimento: 'Eficiência térmica teórica e efetiva mais moderada (ηₜ = 1 − 1/rᵥ^(k−1) é limitada pela menor rᵥ).',
-              pme: 'PME moderada a baixa em aspiração natural; boa tolerância a pressões de admissão sem detonação severa.',
-              cec: 'Consumo específico (CEC) mais elevado em comparação a motores de alta compressão ou ciclo Diesel.',
-              emissoes: 'Temperaturas de pico menores reduzem a formação térmica de NOₓ, mas o menor aproveitamento energético eleva o CO₂ por kWh útil.'
-            },
-            metrics: { etaDelta: -4, pmeDelta: -12, cecDelta: +28, riskDelta: -5, cycle: 'otto', comp: 'low' }
-          },
-          {
-            id: 'otto_alta',
-            name: 'Otto Alta Compressão / Miller (rᵥ = 12,5:1)',
-            short: 'Otto rᵥ = 12,5:1',
-            tag: 'Ciclo Otto • Alta Eficiência',
-            tagClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            focus: 'Elevar o rendimento térmico do ciclo Otto aproximando-se de limites modernos de eficiência sem abrir mão da ignição por centelha.',
-            howItWorks: 'Aumenta a razão geométrica de compressão (frequentemente associada a fechamento tardio/antecipado da válvula de admissão e resfriamento interno) para extrair mais trabalho durante a expansão.',
-            details: {
-              rendimento: 'Ganho expressivo de eficiência térmica (ηₜ) em relação a motores Otto convencionais de baixa compressão.',
-              pme: 'Boa PME em regimes médios, exigindo controle preciso de avanço de ignição e temperatura da câmara.',
-              cec: 'CEC significativamente menor na faixa de operação otimizada, especialmente com etanol ou gasolina de alta octanagem.',
-              emissoes: 'Maior temperatura média de combustão aumenta a propensão à formação de NOₓ; risco de HC se houver detonação ou apagamento de chama.'
-            },
-            metrics: { etaDelta: +6, pmeDelta: +6, cecDelta: -22, riskDelta: +12, cycle: 'otto', comp: 'high' }
-          },
-          {
-            id: 'diesel_alta',
-            name: 'Diesel Compressão Elevada (rᵥ = 17,5:1)',
-            short: 'Diesel rᵥ = 17,5:1',
-            tag: 'Ciclo Diesel • Alto Rendimento',
-            tagClass: 'bg-amber-50 text-amber-800 border border-amber-200',
-            focus: 'Atingir alta temperatura do ar comprimido para autoignição do combustível injetado e maximizar o rendimento térmico e a PME.',
-            howItWorks: 'Apenas ar é admitido e fortemente comprimido (rᵥ elevado), elevando a pressão e a temperatura acima da ignição do diesel. O combustível é injetado próximo ao PMS, gerando alto torque em baixas rotações.',
-            details: {
-              rendimento: 'Elevada eficiência térmica (ηₜ), favorecida pela alta razão de compressão e operação com excesso de ar.',
-              pme: 'Alta PME, sobretudo quando associado à sobrealimentação, resultando em elevado torque no eixo.',
-              cec: 'Menor consumo específico (CEC) típico entre os motores alternativos convencionais.',
-              emissoes: 'Altas temperaturas e excesso local de oxigênio favorecem NOₓ; zonas de injeção ricas geram material particulado (MP/fuligem).'
-            },
-            metrics: { etaDelta: +11, pmeDelta: +18, cecDelta: -36, riskDelta: +18, cycle: 'diesel', comp: 'very_high' }
-          },
-          {
-            id: 'stirling_fechado',
-            name: 'Ciclo Stirling / Combustão Externa (rᵥ = 2,2:1)',
-            short: 'Stirling rᵥ = 2,2:1',
-            tag: 'Combustão Externa • Didático',
-            tagClass: 'bg-purple-50 text-purple-700 border border-purple-200',
-            focus: 'Demonstrar conversão térmica com fonte de calor externa e regeneração, dissociando a queima do fluido de trabalho interno.',
-            howItWorks: 'Um gás de trabalho selado (ar, hélio ou hidrogênio) é aquecido e resfriado ciclicamente por trocadores externos com regenerador. A razão volumétrica é baixa, mas o rendimento ideal se aproxima de Carnot.',
-            details: {
-              rendimento: 'Alto potencial teórico via regeneração térmica, porém na prática a densidade de potência e o rendimento real sofrem com perdas térmicas e mecânicas.',
-              pme: 'PME baixa em comparação a motores MCI de mesma cilindrada, exigindo altas pressões médias de carga do gás para ganhar potência.',
-              cec: 'Depende da eficiência da fonte térmica externa; em aplicações móveis ou de alta variação de carga, o resposta dinâmica é lenta.',
-              emissoes: 'Como a queima ocorre de forma contínua e externa, há muito menos CO, HC e fuligem do que em combustão intermitente interna.'
-            },
-            metrics: { etaDelta: +2, pmeDelta: -24, cecDelta: +10, riskDelta: -18, cycle: 'stirling', comp: 'very_low' }
-          }
-        ]
+        name: "Rankine Simples (Vapor)",
+        focus: "Caldeira, turbina, condensador e bomba em ciclo fechado.",
+        pill: "BWR ~ 1% | Base",
+        etaBase: 32, bwrBase: 2, envBase: 60,
+        detail: "<strong>Foco físico:</strong> Como o bombeamento ocorre na fase líquida, o trabalho da bomba é mínimo (BWR ≈ 1%). Porém, sem reaquecimento ou regeneração, a temperatura média de adição de calor é mais baixa e há risco de umidade excessiva (x < 90%) na saída da turbina."
       },
       {
-        id: 1,
-        label: 'Etapa 2 de 3',
-        title: 'Admissão, Mistura & Regime de Operação',
-        subtitle: 'Controla a massa de ar admitida, a relação ar-combustível (λ) e a rotação/carga do motor.',
-        options: [
-          {
-            id: 'esteq_cruzeiro',
-            name: 'Mistura Estequiométrica (λ ≈ 1,0) • Regime Cruzeiro',
-            short: 'λ ≈ 1,0 • Cruzeiro',
-            tag: 'Equilíbrio • Estequiométrico',
-            tagClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            focus: 'Manter a razão ar-combustível próxima da estequiometria em regime estável para estabilizar a combustão e viabilizar o catalisador de 3 vias.',
-            howItWorks: 'A quantidade de ar corresponde teoricamente à oxidação completa do combustível. Em rotação moderada e constante, as perdas por bombeamento e atrito permanecem contidas.',
-            details: {
-              rendimento: 'Bom rendimento térmico e mecânico em regime estável, sem enriquecimento excessivo de mistura.',
-              pme: 'PME moderada, adequada para cruzeiro contínuo com boa estabilidade de marcha.',
-              cec: 'CEC competitivo em regimes intermediários onde a eficiência volumétrica e o rendimento térmico se alinham.',
-              emissoes: 'Ponto ideal para conversão simultânea de CO, HC e NOₓ no catalisador de 3 vias; baixa formação de fuligem.'
-            },
-            metrics: { etaDelta: +3, pmeDelta: 0, cecDelta: -12, riskDelta: -10, lambda: 'stoich', boost: 'na', load: 'cruise' }
-          },
-          {
-            id: 'pobre_alta_temp',
-            name: 'Mistura Pobre (λ > 1,3) • Alta Carga Térmica',
-            short: 'λ > 1,3 • Alta Carga',
-            tag: 'Excesso de Ar • Pico Térmico',
-            tagClass: 'bg-amber-50 text-amber-800 border border-amber-200',
-            focus: 'Reduzir perdas por bombeamento e aumentar a relação de calores específicos (k) com excesso de ar, mas sob alta solicitação térmica.',
-            howItWorks: 'Há mais ar do que o estequiométrico. O excesso de oxigênio favorece a queima completa do carbono, porém em alta carga eleva temperaturas locais e pode causar detonação em motores Otto.',
-            details: {
-              rendimento: 'Pode elevar a eficiência térmica em ciclos apropriados devido ao maior k do gás e menor bombeamento, mas arrisca detonação em Otto.',
-              pme: 'PME limitada pela quantidade de combustível injetado em relação ao ar disponível (mistura pobre reduz potência específica máxima).',
-              cec: 'Tendência a menor CEC quando a combustão é estável, exceto se ocorrer detonação ou perda de eficiência por atraso de queima.',
-              emissoes: 'CO e HC tendem a cair, mas a presença simultânea de O₂ livre e altas temperaturas dispara a formação de NOₓ.'
-            },
-            metrics: { etaDelta: +4, pmeDelta: -8, cecDelta: -15, riskDelta: +22, lambda: 'lean', boost: 'na', load: 'high_hot' }
-          },
-          {
-            id: 'turbo_alta_pme',
-            name: 'Turboalimentado + Intercooler • Carga Elevada',
-            short: 'Turbo + Intercooler',
-            tag: 'Sobrealimentação • Alta PME',
-            tagClass: 'bg-sky-50 text-sky-700 border border-sky-200',
-            focus: 'Aumentar a densidade do ar na admissão para elevar a massa aprisionada por ciclo, ampliando torque e PME sem aumentar a cilindrada.',
-            howItWorks: 'Uma turbina acionada pelos gases de escape move um compressor que pressuriza o ar; o intercooler resfria o ar comprimido antes do cilindro para aumentar sua densidade e reduzir o risco de detonação.',
-            details: {
-              rendimento: 'Melhora o aproveitamento energético ao recuperar parte da energia dos gases de escape, desde que a contrapressão no escape não seja excessiva.',
-              pme: 'Eleva fortemente a PME e o torque em ampla faixa de rotação (efeito downsizing).',
-              cec: 'Reduz o CEC em cargas médias e altas em comparação a um motor aspirado maior de mesma potência.',
-              emissoes: 'Maior pressão e temperatura na câmara aumentam o potencial de NOₓ; enriquecimento de mistura para proteção térmica eleva CO e HC.'
-            },
-            metrics: { etaDelta: +5, pmeDelta: +24, cecDelta: -18, riskDelta: +10, lambda: 'stoich', boost: 'turbo', load: 'high_boost' }
-          },
-          {
-            id: 'rica_alta_rpm',
-            name: 'Mistura Rica (λ < 0,85) • Alta Rotação (RPM)',
-            short: 'λ < 0,85 • Alto RPM',
-            tag: 'Enriquecida • Alto Regime',
-            tagClass: 'bg-rose-50 text-rose-700 border border-rose-200',
-            focus: 'Maximizar potência de pico em alta rotação e usar evaporação/excesso de combustível para resfriar a câmara e conter detonação.',
-            howItWorks: 'Excesso de combustível em relação ao ar disponível e alta frequência de ciclos por minuto. Embora ajude a evitar detonação por efeito de resfriamento, o combustível não encontra oxigênio suficiente para oxidar por completo.',
-            details: {
-              rendimento: 'Queda de eficiência térmica (ηₜ) porque parte da energia química do combustível deixa o motor sem queimar.',
-              pme: 'Pode sustentar potência elevada em altos RPM, mas o atrito mecânico cresce com o quadrado/potência da rotação, limitando a PME.',
-              cec: 'CEC alto (pior economia de combustível) devido ao excesso de combustível consumido por kWh gerado.',
-              emissoes: 'Aumento acentuado de CO e HC por falta de O₂, além de formação intensa de material particulado (MP) em zonas ricas.'
-            },
-            metrics: { etaDelta: -9, pmeDelta: +4, cecDelta: +42, riskDelta: +28, lambda: 'rich', boost: 'na', load: 'high_rpm' }
-          }
-        ]
+        name: "Rankine Reaquecido + Regenerativo",
+        focus: "Múltiplos estágios de turbina + aquecedor de água de alimentação (AAA).",
+        pill: "Alta η_th a Vapor",
+        etaBase: 41, bwrBase: 2, envBase: 72,
+        detail: "<strong>Foco físico:</strong> O reaquecimento protege as pás da turbina mantendo título elevado (x ≥ 90%) e o AAA pré-aquece a água antes da caldeira, elevando T_média de fornecimento de calor e reduzindo o consumo de combustível."
       },
       {
-        id: 2,
-        label: 'Etapa 3 de 3',
-        title: 'Controle de Emissões & Pós-Tratamento',
-        subtitle: 'Determina como os gases de escape são tratados e como as estratégias de controle interagem com o desempenho.',
-        options: [
-          {
-            id: 'twc_lambda1',
-            name: 'Catalisador de 3 Vias (TWC) + Sonda λ',
-            short: 'Catalisador 3 Vias',
-            tag: 'Pós-Tratamento • Ciclo Otto',
-            tagClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            focus: 'Converter simultaneamente CO, HC e NOₓ em CO₂, H₂O e N₂ por meio de reações de oxidação e redução.',
-            howItWorks: 'Opera com alta eficiência apenas em uma janela estreita ao redor de λ = 1,0, utilizando metais nobres (platina, paládio e ródio) aquecidos à temperatura de operação.',
-            details: {
-              rendimento: 'Impõe pequena contrapressão no escape (leve impacto no bombeamento), mas permite operar o motor em condições eficientes sem sacrificar o controle de poluentes.',
-              pme: 'Impacto mínimo na PME quando bem dimensionado; exige mistura próxima de λ = 1,0 para não perder eficiência catalítica.',
-              cec: 'Favorece bom CEC no regime de malha fechada, evitando misturas ricas desnecessárias.',
-              emissoes: 'Redução drástica de CO, HC e NOₓ; não é eficaz em misturas muito pobres (excesso de O₂ prejudica redução de NOₓ).'
-            },
-            metrics: { etaDelta: -1, pmeDelta: -2, cecDelta: -4, riskDelta: -20, after: 'twc' }
-          },
-          {
-            id: 'egr_refrigerado',
-            name: 'EGR Refrigerado (Recirculação de Gases)',
-            short: 'EGR Refrigerado',
-            tag: 'Controle na Câmara • Baixo NOₓ',
-            tagClass: 'bg-sky-50 text-sky-700 border border-sky-200',
-            focus: 'Reduzir a temperatura de pico na câmara de combustão e conter a formação de NOₓ sem recorrer a misturas ricas.',
-            howItWorks: 'Parte dos gases de escape é resfriada e recirculada para a admissão, diluindo a carga com gases inertes (CO₂, H₂O) de maior capacidade calorífica.',
-            details: {
-              rendimento: 'Pode elevar ligeiramente a eficiência térmica em carga parcial ao reduzir perdas por bombeamento e resfriar a mistura.',
-              pme: 'Em excesso, dilui demais a carga e pode reduzir a PME e a estabilidade da combustão.',
-              cec: 'Melhora ou mantém o CEC em cargas parciais; excesso de EGR eleva HC e instabilidade.',
-              emissoes: 'Redução muito eficaz de NOₓ; se mal dosado, pode aumentar HC e material particulado (MP).'
-            },
-            metrics: { etaDelta: +2, pmeDelta: -4, cecDelta: -8, riskDelta: -16, after: 'egr' }
-          },
-          {
-            id: 'dpf_scr_diesel',
-            name: 'DPF + SCR (ARLA 32) para Ciclo Diesel',
-            short: 'DPF + SCR (ARLA 32)',
-            tag: 'Pós-Tratamento • Diesel',
-            tagClass: 'bg-amber-50 text-amber-800 border border-amber-200',
-            focus: 'Reter material particulado (DPF) e reduzir NOₓ em motores a diesel que operam com excesso de ar.',
-            howItWorks: 'O filtro DPF aprisiona a fuligem (exigindo regeneração periódica em alta temperatura), enquanto o SCR injeta solução de ureia (ARLA 32) para converter NOₓ em N₂ e H₂O.',
-            details: {
-              rendimento: 'A contrapressão do filtro e as regenerações do DPF impõem pequeno custo energético ao sistema.',
-              pme: 'Leve redução da PME líquida devido à contrapressão no sistema de exaustão.',
-              cec: 'Aumento marginal do CEC durante ciclos de regeneração do DPF, mas permite manter calibração termodinâmica eficiente.',
-              emissoes: 'Excelente controle de material particulado (MP) e NOₓ em motores Diesel modernos.'
-            },
-            metrics: { etaDelta: -2, pmeDelta: -3, cecDelta: +5, riskDelta: -24, after: 'dpf_scr' }
-          },
-          {
-            id: 'sem_controle',
-            name: 'Sem Pós-Tratamento / Escapamento Livre',
-            short: 'Sem Pós-Tratamento',
-            tag: 'Sem Controle • Risco Ambiental',
-            tagClass: 'bg-rose-50 text-rose-700 border border-rose-200',
-            focus: 'Eliminar contrapressão de catalisadores e filtros em busca de resposta imediata, abrindo mão do controle de emissões.',
-            howItWorks: 'Os gases saem diretamente do coletor sem conversão catalítica, filtragem de particulados ou recirculação controlada.',
-            details: {
-              rendimento: 'Pode reduzir levemente a contrapressão no escape em altos regimes, mas não corrige ineficiências internas de combustão.',
-              pme: 'Ganho pontual muito pequeno em alta rotação; não compensa deficiências de projeto ou mistura.',
-              cec: 'Não melhora o consumo específico de forma estrutural.',
-              emissoes: 'Emissões elevadas de CO, HC, NOₓ e/ou MP conforme o regime e o ciclo — inviável para normas ambientais atuais.'
-            },
-            metrics: { etaDelta: +1, pmeDelta: +2, cecDelta: 0, riskDelta: +26, after: 'none' }
-          }
-        ]
+        name: "Brayton Regenerativo (Gás)",
+        focus: "Turbina a gás com trocador recuperando calor da exaustão.",
+        pill: "BWR Alto (45–65%)",
+        etaBase: 35, bwrBase: 56, envBase: 75,
+        detail: "<strong>Foco físico:</strong> Muito compacto e de partida rápida, mas comprime gás (alto BWR). A regeneração só é viável quando T_exaustão > T_saída do compressor, sendo altamente sensível às eficiências isentrópicas η_C e η_T."
+      },
+      {
+        name: "Ciclo Combinado (Brayton + Rankine)",
+        focus: "Gases quentes da turbina a gás alimentam a caldeira de vapor.",
+        pill: "Máxima Eficiência",
+        etaBase: 54, bwrBase: 32, envBase: 86,
+        detail: "<strong>Foco físico:</strong> Integra o melhor dos dois mundos: aproveita a rejeição térmica de alta temperatura do Brayton como fonte quente do Rankine, alcançando as maiores eficiências térmicas (55–62%) e menor emissão de CO₂ por MWh."
       }
     ];
 
-    const PRESETS = {
-      eficiencia: ['otto_alta', 'esteq_cruzeiro', 'twc_lambda1'],
-      esportiva: ['diesel_alta', 'turbo_alta_pme', 'dpf_scr_diesel'],
-      critica: ['otto_alta', 'rica_alta_rpm', 'sem_controle']
-    };
+    const stage2 = [
+      {
+        name: "Conservador (T_máx e r_p baixos)",
+        focus: "Menor estresse metalúrgico e baixa formação de NOx térmico.",
+        pill: "Baixo T_máx",
+        dEta: -5, dBwr: -6, dEnv: +10,
+        detail: "<strong>Impacto termodinâmico:</strong> Opera longe dos limites metalúrgicos e reduz picos térmicos de NOx, mas desperdiça potencial de Carnot (1 − T_L/T_H), exigindo mais combustível e maior rejeição de calor Q_L por MW produzido."
+      },
+      {
+        name: "Equilibrado (Projeto Padrão)",
+        focus: "Pressão e temperatura nominais de usinas comerciais.",
+        pill: "Nominal",
+        dEta: +2, dBwr: 0, dEnv: +2,
+        detail: "<strong>Impacto termodinâmico:</strong> Bom compromisso entre trabalho líquido específico (w_líq), vida útil dos materiais (~600 °C em vapor / ~1300 K em gás) e controle operacional de título e pressão."
+      },
+      {
+        name: "Alto Desempenho (T_máx elevado)",
+        focus: "Aproxima-se do limite metalúrgico para maximizar η_th.",
+        pill: "Alto Carnot",
+        dEta: +7, dBwr: -4, dEnv: -12,
+        detail: "<strong>Impacto termodinâmico:</strong> Elevar T_máx aumenta diretamente o rendimento e reduz CO₂ por MWh. <em>Trade-off:</em> temperaturas de chama muito altas aceleram a dissociação de N₂ e O₂, exigindo controle ativo de NOx."
+      },
+      {
+        name: "Extremo (r_p excessivo sem otimização)",
+        focus: "Razão de pressão muito acima do ponto ótimo do ciclo real.",
+        pill: "Risco BWR / Umidade",
+        dEta: -6, dBwr: +18, dEnv: -18,
+        detail: "<strong>Impacto termodinâmico:</strong> Em turbinas a gás, r_p excessivo faz o BWR disparar (compressor consome quase todo o trabalho da turbina) e reduz T_exaustão, matando a regeneração. Em vapor, pressão excessiva sem reaquecimento derruba o título x < 90%."
+      }
+    ];
 
-    let currentStepIndex = 0;
-    const selections = [null, null, null];
+    const stage3 = [
+      {
+        name: "Componentes Básicos (η = 70%) s/ Controle",
+        focus: "Alta geração de entropia (S_ger) e sem pós-tratamento de gases.",
+        pill: "Alta Perda 2ª Lei",
+        dEta: -10, dBwr: +14, dEnv: -32,
+        detail: "<strong>Impacto da 2ª Lei:</strong> Irreversibilidades severas deslocam fortemente a expansão e compressão no diagrama T-s. Sem controle ambiental (SCR/FGD/filtros), viola limites de NOx, SOx e particulados."
+      },
+      {
+        name: "Padrão Industrial (η = 82%) + Low-NOx",
+        focus: "Equipamentos comerciais com controle na combustão.",
+        pill: "Padrão",
+        dEta: 0, dBwr: 0, dEnv: +10,
+        detail: "<strong>Impacto da 2ª Lei:</strong> Eficiências isentrópicas realistas (~80–85%) associadas a queimadores Low-NOx ou EGR, contendo picos térmicos sem grandes perdas de carga."
+      },
+      {
+        name: "Alta Eficiência (η = 88%) + SCR / Filtros",
+        focus: "Baixa geração de entropia e pós-tratamento completo.",
+        pill: "Baixa S_ger + SCR",
+        dEta: +4, dBwr: -6, dEnv: +22,
+        detail: "<strong>Impacto da 2ª Lei:</strong> Turbinas e compressores de alta eficiência reduzem drasticamente o BWR efetivo. O sistema SCR (ureia/amônia) e filtros garantem abatimento de NOx e particulados mesmo em alta T_máx."
+      },
+      {
+        name: "Estado da Arte (η = 90%) + Cogeração",
+        focus: "Reaproveita o calor rejeitado Q_L + controle ambiental pleno.",
+        pill: "Aproveitamento Total",
+        dEta: +6, dBwr: -8, dEnv: +28,
+        detail: "<strong>Impacto da 2ª Lei:</strong> Além de minimizar irreversibilidades internas, usa o calor rejeitado (Q_L) em processos térmicos externos (cogeração), reduzindo poluição térmica e maximizando o aproveitamento global do combustível."
+      }
+    ];
 
-    // Renderização das abas de etapas
-    function renderStepTabs() {
-      STEPS_DATA.forEach((step, idx) => {
-        const tab = document.querySelector(`[data-step-tab="${idx}"]`);
-        const badge = document.getElementById(`badge-step-${idx}`);
-        const summary = document.getElementById(`summary-step-${idx}`);
-        const selectedOpt = selections[idx]
-          ? step.options.find((o) => o.id === selections[idx])
-          : null;
+    let sel = [1, 1, 1];
 
-        const isActive = idx === currentStepIndex;
-        tab.className = `step-tab text-left p-4 rounded-xl border transition cursor-pointer ${
-          isActive
-            ? 'bg-orange-50/70 border-orange-500 ring-2 ring-orange-500/20'
-            : 'bg-white border-slate-200 hover:border-slate-300'
-        }`;
-
-        if (selectedOpt) {
-          badge.textContent = 'Selecionado';
-          badge.className = 'px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
-          summary.textContent = selectedOpt.short;
-          summary.className = 'text-xs font-semibold text-slate-800 mt-1 truncate';
-        } else {
-          badge.textContent = 'Pendente';
-          badge.className = 'px-2 py-0.5 rounded bg-slate-100 text-slate-600';
-          summary.textContent = 'Escolha uma das 4 opções';
-          summary.className = 'text-xs text-slate-500 mt-1 truncate';
-        }
-      });
-    }
-
-    // Renderização das 4 opções da etapa ativa
-    function renderOptions() {
-      const step = STEPS_DATA[currentStepIndex];
-      document.getElementById('currentStepLabel').textContent = step.label;
-      document.getElementById('currentStepTitle').textContent = step.title;
-      document.getElementById('currentStepSubtitle').textContent = step.subtitle;
-
-      const listEl = document.getElementById('optionsList');
-      listEl.innerHTML = '';
-
-      step.options.forEach((opt, i) => {
-        const isSelected = selections[currentStepIndex] === opt.id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `w-full text-left p-4 rounded-xl border transition cursor-pointer ${
-          isSelected
-            ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-500/20'
-            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-        }`;
-        btn.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class="w-6 h-6 rounded-full mono text-xs font-bold flex items-center justify-center shrink-0 ${
-                isSelected ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700'
-              }">${i + 1}</span>
-              <span class="font-bold text-slate-900 text-sm sm:text-base">${opt.name}</span>
-            </div>
+    function renderStage(containerId, detailId, items, stageIdx) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      items.forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "option-card" + (sel[stageIdx] === i ? ` active-${stageIdx + 1}` : "");
+        div.innerHTML = `
+          <div>
+            <div class="opt-name">${item.name}</div>
+            <div class="opt-focus">${item.focus}</div>
           </div>
-          <p class="text-xs sm:text-sm text-slate-600 mt-2 pl-8 line-clamp-2">${opt.focus}</p>
+          <span class="opt-pill">${item.pill}</span>
         `;
-        btn.addEventListener('click', () => {
-          selections[currentStepIndex] = opt.id;
-          renderStepTabs();
-          renderOptions();
-          renderDetailPanel(step, opt);
-          renderSynthesis();
-        });
-        listEl.appendChild(btn);
+        div.onclick = () => { sel[stageIdx] = i; updateAll(); };
+        container.appendChild(div);
       });
-
-      document.getElementById('btnPrevStep').disabled = currentStepIndex === 0;
-      document.getElementById('btnNextStep').disabled = currentStepIndex === STEPS_DATA.length - 1;
+      document.getElementById(detailId).innerHTML = items[sel[stageIdx]].detail;
     }
 
-    // Renderização do painel de detalhamento técnico da opção selecionada
-    function renderDetailPanel(step, opt) {
-      if (!opt) {
-        document.getElementById('detailCategory').textContent = step.label;
-        document.getElementById('detailTitle').textContent = 'Selecione uma opção ao lado';
-        document.getElementById('detailTag').textContent = 'Aguardando seleção';
-        document.getElementById('detailTag').className =
-          'px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 mono';
-        document.getElementById('detailContent').innerHTML = `
-          <p class="text-slate-500 text-sm leading-relaxed">
-            Escolha uma das 4 opções de <strong>${step.title}</strong> para visualizar o foco do parâmetro, seu funcionamento e o impacto detalhado no motor.
-          </p>
-        `;
-        return;
-      }
-
-      document.getElementById('detailCategory').textContent = step.title;
-      document.getElementById('detailTitle').textContent = opt.name;
-      document.getElementById('detailTag').textContent = opt.tag;
-      document.getElementById('detailTag').className =
-        `px-3 py-1 rounded-full text-xs font-semibold mono ${opt.tagClass}`;
-
-      document.getElementById('detailContent').innerHTML = `
-        <div class="p-4 rounded-xl bg-orange-50/70 border border-orange-200/80">
-          <div class="text-xs font-bold uppercase tracking-wider text-orange-800 mono mb-1">
-            Foco do Parâmetro
-          </div>
-          <p class="text-sm text-slate-800 leading-relaxed">${opt.focus}</p>
-        </div>
-
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-600 mono mb-1">
-            Como Funciona na Prática
-          </div>
-          <p class="text-sm text-slate-700 leading-relaxed">${opt.howItWorks}</p>
-        </div>
-
-        <div>
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mono mb-2.5">
-            Detalhamento de Desempenho e Emissões
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-xs font-bold text-emerald-700 mb-1">Rendimento / Eficiência</div>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${opt.details.rendimento}</p>
-            </div>
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-xs font-bold text-sky-700 mb-1">Pressão Média Efetiva (PME)</div>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${opt.details.pme}</p>
-            </div>
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-xs font-bold text-amber-700 mb-1">Consumo Específico (CEC)</div>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${opt.details.cec}</p>
-            </div>
-            <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-              <div class="text-xs font-bold text-rose-700 mb-1">Emissões (CO, HC, NOₓ e MP)</div>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${opt.details.emissoes}</p>
-            </div>
-          </div>
-        </div>
-      `;
+    function applyPreset(s1, s2, s3) {
+      sel = [s1, s2, s3];
+      updateAll();
     }
 
-    // Avaliação integrada das 3 escolhas
-    function renderSynthesis() {
-      const chosen = selections.map((id, idx) =>
-        id ? STEPS_DATA[idx].options.find((o) => o.id === id) : null
-      );
+    function updateAll() {
+      renderStage("stage1-options", "stage1-detail", stage1, 0);
+      renderStage("stage2-options", "stage2-detail", stage2, 1);
+      renderStage("stage3-options", "stage3-detail", stage3, 2);
 
-      document.getElementById('synChoice0').textContent = chosen[0] ? chosen[0].name : '— Não selecionado —';
-      document.getElementById('synChoice1').textContent = chosen[1] ? chosen[1].name : '— Não selecionado —';
-      document.getElementById('synChoice2').textContent = chosen[2] ? chosen[2].name : '— Não selecionado —';
+      const c1 = stage1[sel[0]];
+      const c2 = stage2[sel[1]];
+      const c3 = stage3[sel[2]];
 
-      const countSelected = chosen.filter(Boolean).length;
-      if (countSelected < 3) {
-        document.getElementById('viabilityPill').textContent = `STATUS: ${countSelected}/3 SELECIONADOS`;
-        document.getElementById('viabilityPill').className =
-          'self-start lg:self-center px-4 py-2 rounded-xl text-sm font-bold border bg-slate-100 text-slate-700 border-slate-200 mono';
-        document.getElementById('synthesisSubtitle').textContent =
-          'Complete as 3 etapas acima para obter a análise completa de viabilidade, conflitos físicos e rendimento.';
-        document.getElementById('valEta').textContent = '--%';
-        document.getElementById('valPme').textContent = '-- kPa';
-        document.getElementById('valCec').textContent = '-- g/kWh';
-        document.getElementById('valRisk').textContent = '--';
-        document.getElementById('barEta').style.width = '0%';
-        document.getElementById('barPme').style.width = '0%';
-        document.getElementById('barCec').style.width = '0%';
-        document.getElementById('barRisk').style.width = '0%';
-        document.getElementById('noteEta').textContent = 'Aguardando seleção completa';
-        document.getElementById('notePme').textContent = 'Aguardando seleção completa';
-        document.getElementById('noteCec').textContent = 'Aguardando seleção completa';
-        document.getElementById('noteRisk').textContent = 'Aguardando seleção completa';
-        document.getElementById('fbHappens').textContent =
-          'Selecione uma opção em cada uma das 3 etapas para ver o comportamento combinado do sistema.';
-        document.getElementById('fbAdvice').textContent =
-          'Após escolher os 3 parâmetros, o simulador identificará pontos fortes, possíveis conflitos termodinâmicos e ajustes para o melhor rendimento.';
-        return;
+      let eta = Math.max(12, Math.min(64, c1.etaBase + c2.dEta + c3.dEta));
+      let bwr = Math.max(1, Math.min(92, c1.bwrBase + c2.dBwr + c3.dBwr));
+      let env = Math.max(15, Math.min(100, c1.envBase + c2.dEnv + c3.dEnv));
+
+      // Extra physics penalty: Brayton + low component efficiency + extreme rp
+      if (sel[0] === 2 && sel[1] === 3 && sel[2] === 0) {
+        eta = 14; bwr = 88;
       }
 
-      const [o0, o1, o2] = chosen;
+      document.getElementById("val-eta").textContent = eta.toFixed(1) + "%";
+      document.getElementById("bar-eta").style.width = Math.min(100, (eta / 65) * 100) + "%";
 
-      // Valores base ilustrativos de engenharia
-      let eta = 32 + o0.metrics.etaDelta + o1.metrics.etaDelta + o2.metrics.etaDelta;
-      let pme = 950 + o0.metrics.pmeDelta * 18 + o1.metrics.pmeDelta * 18 + o2.metrics.pmeDelta * 12;
-      let cec = 245 + o0.metrics.cecDelta + o1.metrics.cecDelta + o2.metrics.cecDelta;
-      let riskScore = 35 + o0.metrics.riskDelta + o1.metrics.riskDelta + o2.metrics.riskDelta;
+      document.getElementById("val-bwr").textContent = bwr.toFixed(0) + "%";
+      document.getElementById("bar-bwr").style.width = bwr + "%";
+      document.getElementById("bar-bwr").style.background = bwr > 70 ? "var(--red)" : (bwr > 45 ? "var(--orange)" : "var(--green)");
 
-      // Detecção de conflitos físicos / termodinâmicos realistas
-      const conflicts = [];
-      const strengths = [];
-      const suggestions = [];
+      const co2Score = Math.min(100, Math.round((eta / 62) * 100));
+      document.getElementById("val-co2").textContent = co2Score >= 75 ? "Alta Redução" : (co2Score >= 52 ? "Moderada" : "Baixa (Alto Q_L)");
+      document.getElementById("bar-co2").style.width = co2Score + "%";
+      document.getElementById("bar-co2").style.background = co2Score >= 70 ? "var(--green)" : (co2Score >= 50 ? "var(--amber)" : "var(--red)");
 
-      // Conflito 1: Detonação em motor Otto de alta compressão com alta carga/turbo/mistura pobre
-      if (o0.metrics.cycle === 'otto' && o0.metrics.comp === 'high' && (o1.metrics.boost === 'turbo' || o1.metrics.load === 'high_hot')) {
-        conflicts.push('Risco elevado de detonação (knock) e pré-ignição: alta razão de compressão (12,5:1) combinada com sobrealimentação ou carga térmica elevada exige controle rigoroso de ignição, combustível de alta octanagem ou resfriamento de carga.');
-        eta -= 4;
-        riskScore += 18;
+      document.getElementById("val-env").textContent = env >= 75 ? "Conforme" : (env >= 52 ? "Atenção (NOx)" : "Fora de Norma");
+      document.getElementById("bar-env").style.width = env + "%";
+      document.getElementById("bar-env").style.background = env >= 75 ? "var(--green)" : (env >= 52 ? "var(--amber)" : "var(--red)");
+
+      // Viability Diagnosis
+      const badge = document.getElementById("viability-badge");
+      const summary = document.getElementById("fb-summary");
+      const tips = document.getElementById("fb-tips");
+      const tipList = [];
+
+      if (bwr >= 75 || env < 48 || eta < 22) {
+        badge.className = "badge badge-bad";
+        badge.textContent = "✖ CONFIGURAÇÃO INVIÁVEL / CRÍTICA";
+        summary.textContent = `A combinação de ${c1.name} com ${c2.name.toLowerCase()} e ${c3.name.toLowerCase()} gera perdas severas de 2ª Lei (η_th = ${eta.toFixed(1)}%, BWR = ${bwr}%) ou viola critérios ambientais de emissões.`;
+      } else if (eta < 36 || env < 70 || (sel[0] === 0 && sel[1] === 3)) {
+        badge.className = "badge badge-warn";
+        badge.textContent = "▲ VIÁVEL COM RESTRIÇÕES";
+        summary.textContent = `A planta opera com eficiência de ${eta.toFixed(1)}% e BWR de ${bwr}%, mas apresenta gargalos de rendimento ou controle de emissões que elevam o consumo específico de combustível e a rejeição térmica Q_L.`;
+      } else {
+        badge.className = "badge badge-ok";
+        badge.textContent = "● CONFIGURAÇÃO VIÁVEL E OTIMIZADA";
+        summary.textContent = `Excelente equilíbrio termodinâmico: ${c1.name} operando em regime bem dimensionado entrega η_th = ${eta.toFixed(1)}% com BWR controlado (${bwr}%), reduzindo CO₂ por MWh e atendendo aos padrões ambientais.`;
       }
 
-      // Conflito 2: Catalisador de 3 vias em mistura pobre ou diesel (excesso de O2)
-      if (o2.metrics.after === 'twc' && (o1.metrics.lambda === 'lean' || o0.metrics.cycle === 'diesel')) {
-        conflicts.push('Perda de eficiência do Catalisador de 3 Vias: o TWC depende de mistura próxima de λ ≈ 1,0; em mistura pobre ou em motores Diesel com excesso de oxigênio, a redução de NOₓ é severamente limitada.');
-        riskScore += 14;
+      if (sel[0] === 0 && sel[1] >= 2) tipList.push("Em Rankine simples com alta pressão/temperatura, adicione reaquecimento para evitar umidade excessiva (título x < 90%) na saída da turbina.");
+      if (sel[0] === 2 && bwr > 60) tipList.push("No ciclo Brayton com BWR elevado, adote inter-resfriamento na compressão ou eleve η_C e η_T para preservar o trabalho líquido.");
+      if (sel[1] === 2 && sel[2] <= 1) tipList.push("Temperaturas máximas elevadas aumentam NOx térmico — combine com queimadores Low-NOx e pós-tratamento SCR.");
+      if (sel[1] === 3) tipList.push("Reduza a razão de pressão para a faixa ótima do ciclo real; r_p excessivo eleva o BWR e reduz o ganho da regeneração.");
+      if (sel[2] === 0) tipList.push("Aumentar as eficiências isentrópicas dos componentes reduz diretamente a geração de entropia (S_ger) e recupera potência líquida.");
+      if (tipList.length === 0) {
+        tipList.push("Configuração madura: a recuperação térmica minimiza Q_L rejeitado ao ambiente e maximiza o aproveitamento da 1ª e 2ª Leis.");
+        tipList.push("Teste variar a Etapa 2 para observar ao vivo o trade-off entre limite de Carnot (T_máx) e formação de NOx.");
       }
 
-      // Conflito 3: Diesel sem DPF/SCR
-      if (o0.metrics.cycle === 'diesel' && o2.metrics.after !== 'dpf_scr') {
-        conflicts.push('Controle insuficiente de poluentes de ciclo Diesel: motores a diesel produzem NOₓ e material particulado (MP) que exigem estratégias específicas (como EGR e/ou DPF + SCR) para atender padrões ambientais.');
-        riskScore += 15;
-      }
-
-      // Conflito 4: Mistura rica com alto RPM ou sem controle
-      if (o1.metrics.lambda === 'rich') {
-        conflicts.push('Desperdício de combustível e altas emissões de CO, HC e fuligem: mistura rica (λ < 0,85) eleva o CEC e compromete a eficiência térmica, mesmo quando usada para resfriar a câmara.');
-        suggestions.push('Evite operar continuamente em mistura rica; ajuste a injeção para λ ≈ 1,0 (com TWC) ou otimize o controle térmico/ignição.');
-      }
-
-      // Conflito 5: Stirling com parâmetros de MCI
-      if (o0.metrics.cycle === 'stirling') {
-        conflicts.push('Compatibilidade conceitual: parâmetros de admissão intermitente e pós-tratamento de gases de escape de MCI não se aplicam diretamente a um ciclo fechado de combustão externa como o Stirling.');
-      }
-
-      // Pontos fortes
-      if (o0.metrics.cycle === 'diesel' && o1.metrics.boost === 'turbo') {
-        strengths.push('Elevada PME e baixo consumo específico (CEC) pela combinação de alta compressão e sobrealimentação com intercooler.');
-      }
-      if (o0.metrics.cycle === 'otto' && o1.metrics.lambda === 'stoich' && o2.metrics.after === 'twc') {
-        strengths.push('Operação limpa e equilibrada: mistura estequiométrica em regime estável com catalisador de 3 vias mantém CO, HC e NOₓ sob controle.');
-      }
-      if (o2.metrics.after === 'egr' && o1.metrics.lambda !== 'rich') {
-        strengths.push('Redução efetiva de picos de temperatura e de NOₓ via recirculação de gases (EGR).');
-      }
-      if (strengths.length === 0) {
-        strengths.push('Configuração montada para análise comparativa de trade-offs entre eficiência térmica, PME, consumo específico e emissões.');
-      }
-
-      // Sugestões para o melhor rendimento
-      if (suggestions.length === 0) {
-        if (eta >= 38 && riskScore <= 45) {
-          suggestions.push('Configuração muito próxima de um ponto ótimo de rendimento e viabilidade: mantenha o controle térmico e a calibração de mistura/pós-tratamento.');
-        } else {
-          suggestions.push('Para buscar maior rendimento com segurança: equilibre razão de compressão, densidade de admissão (com intercooler se turbo) e o sistema de pós-tratamento adequado ao ciclo.');
-        }
-      }
-
-      // Limites realistas de exibição
-      eta = Math.max(16, Math.min(48, eta));
-      pme = Math.max(350, Math.min(2200, pme));
-      cec = Math.max(175, Math.min(360, cec));
-      riskScore = Math.max(10, Math.min(95, riskScore));
-
-      // Classificação geral de viabilidade
-      let statusLabel = 'VIÁVEL • BOM EQUILÍBRIO';
-      let statusClass = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-      let riskText = 'Baixo';
-
-      if (riskScore >= 65 || conflicts.length >= 2) {
-        statusLabel = 'CRÍTICA / BAIXA VIABILIDADE';
-        statusClass = 'bg-rose-50 text-rose-800 border-rose-200';
-        riskText = 'Alto';
-      } else if (riskScore >= 42 || conflicts.length === 1) {
-        statusLabel = 'VIÁVEL COM RESSALVAS / TRADE-OFFS';
-        statusClass = 'bg-amber-50 text-amber-900 border-amber-200';
-        riskText = 'Moderado';
-      }
-
-      document.getElementById('viabilityPill').textContent = `STATUS: ${statusLabel}`;
-      document.getElementById('viabilityPill').className =
-        `self-start lg:self-center px-4 py-2 rounded-xl text-sm font-bold border mono ${statusClass}`;
-      document.getElementById('synthesisSubtitle').textContent =
-        'Avaliação integrada considerando rendimento térmico, PME, consumo específico (CEC), emissões e coerência física.';
-
-      // Atualizar métricas e barras
-      document.getElementById('valEta').textContent = `${eta.toFixed(1)}%`;
-      document.getElementById('barEta').style.width = `${Math.min(100, (eta / 50) * 100)}%`;
-      document.getElementById('noteEta').textContent =
-        eta >= 38 ? 'Alto rendimento para o conjunto' : eta >= 30 ? 'Rendimento moderado' : 'Rendimento limitado';
-
-      document.getElementById('valPme').textContent = `${Math.round(pme)} kPa`;
-      document.getElementById('barPme').style.width = `${Math.min(100, (pme / 2200) * 100)}%`;
-      document.getElementById('notePme').textContent =
-        pme >= 1350 ? 'Alta pressão média / torque' : pme >= 850 ? 'PME intermediária' : 'PME mais baixa';
-
-      document.getElementById('valCec').textContent = `${Math.round(cec)} g/kWh`;
-      // Quanto menor o CEC, melhor a barra de economia (invertida visualmente)
-      const ecoPct = Math.max(10, Math.min(100, ((360 - cec) / (360 - 175)) * 100));
-      document.getElementById('barCec').style.width = `${ecoPct}%`;
-      document.getElementById('noteCec').textContent =
-        cec <= 215 ? 'Baixo CEC (boa economia)' : cec <= 265 ? 'CEC moderado' : 'Alto CEC (maior consumo)';
-
-      document.getElementById('valRisk').textContent = `${riskText} (${Math.round(riskScore)}%)`;
-      document.getElementById('barRisk').style.width = `${riskScore}%`;
-      document.getElementById('noteRisk').textContent =
-        conflicts.length > 0 ? `${conflicts.length} conflito(s) identificado(s)` : 'Sem conflitos críticos aparentes';
-
-      // Preencher feedbacks
-      document.getElementById('fbHappens').innerHTML = `
-        <p class="mb-2">${strengths.join(' ')}</p>
-        <p class="text-xs text-slate-500">
-          Na prática, o desempenho final resulta da interação entre a capacidade de conversão térmica (ηₜ), a pressão média efetiva (PME) e o consumo específico (CEC) exigido pela carga.
-        </p>
-      `;
-
-      const conflictHtml =
-        conflicts.length > 0
-          ? `<ul class="list-disc pl-5 space-y-1.5 mb-3 text-rose-900">${conflicts.map((c) => `<li>${c}</li>`).join('')}</ul>`
-          : `<p class="text-emerald-800 font-medium mb-2">Nenhum conflito termodinâmico grave detectado nesta combinação.</p>`;
-
-      document.getElementById('fbAdvice').innerHTML = `
-        ${conflictHtml}
-        <p class="text-slate-700"><strong>Sugestão para melhor rendimento:</strong> ${suggestions.join(' ')}</p>
-      `;
+      tips.innerHTML = tipList.map(t => `<li>${t}</li>`).join("");
     }
 
-    // Eventos de navegação e presets
-    document.querySelectorAll('[data-step-tab]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        currentStepIndex = Number(tab.getAttribute('data-step-tab'));
-        const step = STEPS_DATA[currentStepIndex];
-        const opt = selections[currentStepIndex]
-          ? step.options.find((o) => o.id === selections[currentStepIndex])
-          : null;
-        renderStepTabs();
-        renderOptions();
-        renderDetailPanel(step, opt);
-      });
-    });
-
-    document.getElementById('btnPrevStep').addEventListener('click', () => {
-      if (currentStepIndex > 0) {
-        currentStepIndex -= 1;
-        const step = STEPS_DATA[currentStepIndex];
-        const opt = selections[currentStepIndex]
-          ? step.options.find((o) => o.id === selections[currentStepIndex])
-          : null;
-        renderStepTabs();
-        renderOptions();
-        renderDetailPanel(step, opt);
-      }
-    });
-
-    document.getElementById('btnNextStep').addEventListener('click', () => {
-      if (currentStepIndex < STEPS_DATA.length - 1) {
-        currentStepIndex += 1;
-        const step = STEPS_DATA[currentStepIndex];
-        const opt = selections[currentStepIndex]
-          ? step.options.find((o) => o.id === selections[currentStepIndex])
-          : null;
-        renderStepTabs();
-        renderOptions();
-        renderDetailPanel(step, opt);
-      }
-    });
-
-    document.querySelectorAll('.preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-preset');
-        const preset = PRESETS[key];
-        if (!preset) return;
-        selections[0] = preset[0];
-        selections[1] = preset[1];
-        selections[2] = preset[2];
-
-        const step = STEPS_DATA[currentStepIndex];
-        const opt = step.options.find((o) => o.id === selections[currentStepIndex]);
-        renderStepTabs();
-        renderOptions();
-        renderDetailPanel(step, opt);
-        renderSynthesis();
-      });
-    });
-
-    document.getElementById('btnReset').addEventListener('click', () => {
-      selections[0] = null;
-      selections[1] = null;
-      selections[2] = null;
-      currentStepIndex = 0;
-      renderStepTabs();
-      renderOptions();
-      renderDetailPanel(STEPS_DATA[0], null);
-      renderSynthesis();
-    });
-
-    // Inicialização
-    renderStepTabs();
-    renderOptions();
-    renderDetailPanel(STEPS_DATA[0], null);
-    renderSynthesis();
+    updateAll();
   </script>
 </body>
 </html>
